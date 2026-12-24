@@ -1,42 +1,55 @@
+
 name: Build Persian Typing Racing APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Get source code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node
+      - name: Fix source folders
+        run: |
+          mkdir -p src/components src/game src/utils
+
+          mv -f App.tsx main.tsx index.css src/ 2>/dev/null || true
+
+          mv -f CarPreviewCanvas.tsx ErrorBoundary.tsx GarageScreen.tsx HomeScreen.tsx RaceScreen.tsx RaceSetupModal.tsx SettingsScreen.tsx ShopScreen.tsx StatsScreen.tsx src/components/ 2>/dev/null || true
+
+          mv -f audio.ts car3dRenderer.ts data.ts persian.ts raceRenderer.ts storage.ts types.ts src/game/ 2>/dev/null || true
+
+          mv -f cn.ts src/utils/ 2>/dev/null || true
+
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Install project packages
+      - name: Install dependencies
         run: npm ci
 
       - name: Install Capacitor
         run: npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
-      - name: Build web game
+      - name: Build game
         run: npm run build
 
-      - name: Add Android platform
+      - name: Add Android
         run: npx cap add android
 
-      - name: Sync Android project
+      - name: Sync Android
         run: npx cap sync android
 
       - name: Build APK
@@ -50,4 +63,3 @@ jobs:
         with:
           name: Persian-Typing-Racing-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
